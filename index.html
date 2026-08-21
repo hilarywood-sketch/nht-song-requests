@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NHT Song Requests</title>
+<style>
+  :root {
+    --bg: #12131a;
+    --card: #1c1e29;
+    --card-hover: #242739;
+    --accent: #6ee7b7;
+    --accent-strong: #34d399;
+    --text: #f2f3f7;
+    --text-dim: #9a9db0;
+    --border: #2c2f42;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 60px;
+  }
+  header {
+    padding: 28px 20px 18px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 1.6rem;
+  }
+  header p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+  #gigLabel {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(110,231,183,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(110,231,183,0.3);
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 18px 16px;
+  }
+  #banner {
+    display: none;
+    background: rgba(248,113,113,0.12);
+    border: 1px solid rgba(248,113,113,0.4);
+    color: var(--danger);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  #topRequests {
+    margin: 18px 0 22px;
+  }
+  #topRequests h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    margin: 0 0 10px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-row:last-child { border-bottom: none; }
+  .top-count {
+    background: var(--accent-strong);
+    color: #0b1f18;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  #emptyTop {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .song-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .song-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: background 0.15s ease;
+  }
+  .song-card:hover { background: var(--card-hover); }
+  .song-info { min-width: 0; }
+  .song-title {
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .song-artist {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .song-count {
+    font-size: 0.72rem;
+    color: var(--accent);
+    margin-top: 3px;
+  }
+  .req-btn {
+    flex-shrink: 0;
+    background: var(--accent-strong);
+    color: #0b1f18;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.1s ease;
+  }
+  .req-btn:active { transform: scale(0.96); }
+  .req-btn:disabled {
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: default;
+  }
+  #noResults {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 30px 0;
+    display: none;
+  }
+  footer {
+    max-width: 640px;
+    margin: 30px auto 0;
+    padding: 0 16px;
+    text-align: center;
+  }
+  footer a, .link-btn {
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10;
+  }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 340px;
+    width: 100%;
+  }
+  .modal h3 { margin-top: 0; }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: var(--border);
+    color: var(--text);
+  }
+  .btn-primary {
+    background: var(--accent-strong);
+    color: #0b1f18;
+  }
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent-strong);
+    color: #0b1f18;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎶 NHT Song Requests</h1>
+  <p>Pick a song you'd love the band to play — they can see live requests below.</p>
+  <div id="gigLabel">Loading…</div>
+</header>
+
+<div class="container">
+  <div id="banner"></div>
+
+  <div class="field">
+    <label for="nameInput">Your name (optional)</label>
+    <input type="text" id="nameInput" placeholder="e.g. Hilary">
+  </div>
+
+  <div class="field">
+    <label for="searchInput">Search songs</label>
+    <input type="text" id="searchInput" placeholder="Search by title or artist…">
+  </div>
+
+  <div id="topRequests">
+    <h2>Most requested right now</h2>
+    <div id="topList"><div id="emptyTop">No requests yet — be the first!</div></div>
+  </div>
+
+  <div class="song-list" id="songList"></div>
+  <div id="noResults">No songs match your search.</div>
+</div>
+
+<footer>
+  <button class="link-btn" id="bandLink">Band: start a new gig / reset the board</button>
+</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3>Start a new gig</h3>
+    <p style="color:var(--text-dim); font-size:0.85rem;">This clears the live tally for a fresh event. Past requests stay saved in the spreadsheet.</p>
+    <div class="field">
+      <label for="gigNameInput">Gig name (optional)</label>
+      <input type="text" id="gigNameInput" placeholder="e.g. Summer Fete 2026">
+    </div>
+    <div class="field">
+      <label for="codeInput">Passcode</label>
+      <input type="text" id="codeInput" placeholder="Ask whoever set this up">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="cancelReset">Cancel</button>
+      <button class="btn-primary" id="confirmReset">Start new gig</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// =====================================================================
+// CONFIG — paste your Google Apps Script Web App URL here (see SETUP-INSTRUCTIONS.md)
+// =====================================================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbx2Qf2xz_ma3Ym3fypqg9cMtf1JHrk8sjfU-M6Nc_SXaU-1K15OFGmPMru9GGX9kru7/exec';
+// =====================================================================
+
+// Songs pulled from the 2026 NHT Songbook (Musician's Copy).
+// NOTE: "Try Everything" has a full chord chart in the songbook but wasn't
+// in its printed contents list — included here as a bonus; remove if it
+// shouldn't be offered.
+const SONGS = [
+  { title: "Sailing", artist: "Rod Stewart" },
+  { title: "Let It Be", artist: "The Beatles" },
+  { title: "Here Comes The Sun", artist: "George Harrison" },
+  { title: "With A Little Help From My Friends", artist: "The Beatles" },
+  { title: "Daydream Believer", artist: "The Monkees" },
+  { title: "Wonderwall", artist: "Oasis" },
+  { title: "I Can See Clearly Now", artist: "Jimmy Cliff" },
+  { title: "Stand By Me", artist: "Ben E. King" },
+  { title: "Feeling Good", artist: "Nina Simone" },
+  { title: "Lean On Me", artist: "Bill Withers" },
+  { title: "I See The Moon, The Moon Sees Me", artist: "Traditional" },
+  { title: "The Lion Sleeps Tonight", artist: "The Tokens" },
+  { title: "When The Saints / Swing Low", artist: "Traditional" },
+  { title: "You Are My Sunshine", artist: "Traditional" },
+  { title: "Lucky Man", artist: "The Verve" },
+  { title: "Bring Me Sunshine", artist: "Morecambe & Wise" },
+  { title: "This Little Light of Mine", artist: "Traditional" },
+  { title: "Down By The Riverside", artist: "Traditional" },
+  { title: "You've Got A Friend", artist: "Carole King" },
+  { title: "Nobody Does It Better", artist: "Carly Simon" },
+  { title: "Roar", artist: "Katy Perry" },
+  { title: "Happy", artist: "Pharrell Williams" },
+  { title: "Yellow", artist: "Coldplay" },
+  { title: "Something Inside So Strong", artist: "Labi Siffre" },
+  { title: "Count on Me", artist: "Bruno Mars" },
+  { title: "Hold Back the River", artist: "James Bay" },
+  { title: "Sweet Caroline", artist: "Neil Diamond" },
+  { title: "Sylvie", artist: "Sweet Honey in the Rock" },
+  { title: "Try Everything", artist: "Shakira" }
+];
+
+let tallyMap = {};
+let currentGig = '';
+let requestedThisSession = new Set();
+
+const songListEl = document.getElementById('songList');
+const searchInput = document.getElementById('searchInput');
+const nameInput = document.getElementById('nameInput');
+const noResultsEl = document.getElementById('noResults');
+const bannerEl = document.getElementById('banner');
+const gigLabelEl = document.getElementById('gigLabel');
+const topListEl = document.getElementById('topList');
+const toastEl = document.getElementById('toast');
+
+function showBanner(msg) {
+  bannerEl.textContent = msg;
+  bannerEl.style.display = 'block';
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+
+function configured() {
+  return API_URL && !API_URL.includes('PASTE_YOUR');
+}
+
+function renderSongs() {
+  const query = searchInput.value.trim().toLowerCase();
+  songListEl.innerHTML = '';
+  let shown = 0;
+
+  SONGS.forEach(song => {
+    const haystack = (song.title + ' ' + song.artist).toLowerCase();
+    if (query && !haystack.includes(query)) return;
+    shown++;
+
+    const count = tallyMap[song.title] || 0;
+    const card = document.createElement('div');
+    card.className = 'song-card';
+
+    const info = document.createElement('div');
+    info.className = 'song-info';
+    info.innerHTML = `
+      <div class="song-title">${escapeHtml(song.title)}</div>
+      <div class="song-artist">${escapeHtml(song.artist)}</div>
+      ${count > 0 ? `<div class="song-count">${count} request${count === 1 ? '' : 's'}</div>` : ''}
+    `;
+
+    const btn = document.createElement('button');
+    btn.className = 'req-btn';
+    const already = requestedThisSession.has(song.title);
+    btn.textContent = already ? 'Requested ✓' : 'Request';
+    btn.disabled = already || !configured();
+    btn.addEventListener('click', () => requestSong(song.title, btn));
+
+    card.appendChild(info);
+    card.appendChild(btn);
+    songListEl.appendChild(card);
+  });
+
+  noResultsEl.style.display = shown === 0 ? 'block' : 'none';
+}
+
+function renderTop() {
+  const entries = Object.entries(tallyMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (entries.length === 0) {
+    topListEl.innerHTML = '<div id="emptyTop">No requests yet — be the first!</div>';
+    return;
+  }
+  topListEl.innerHTML = entries.map(([song, count]) => `
+    <div class="top-row">
+      <span>${escapeHtml(song)}</span>
+      <span class="top-count">${count}</span>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function fetchTally() {
+  if (!configured()) {
+    gigLabelEl.textContent = 'Not connected yet';
+    showBanner('This page isn\'t connected to a live board yet. Whoever set this up needs to paste the Apps Script URL into the page — see SETUP-INSTRUCTIONS.md.');
+    return;
+  }
+  try {
+    const res = await fetch(`${API_URL}?action=tally`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    currentGig = data.gig || '';
+    tallyMap = {};
+    (data.tally || []).forEach(row => { tallyMap[row.song] = row.count; });
+    gigLabelEl.textContent = currentGig ? `Current gig: ${currentGig}` : 'Live';
+    renderSongs();
+    renderTop();
+  } catch (err) {
+    gigLabelEl.textContent = 'Offline';
+    showBanner('Could not reach the live board right now. Requests may not be recorded — try again shortly.');
+  }
+}
+
+async function requestSong(title, btn) {
+  if (!configured()) return;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
+      body: JSON.stringify({ action: 'request', song: title, name: nameInput.value.trim() })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    requestedThisSession.add(title);
+    tallyMap = {};
+    (data.tally.tally || data.tally || []).forEach(row => { tallyMap[row.song] = row.count; });
+    showToast(`Requested "${title}"`);
+    renderSongs();
+    renderTop();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Request';
+    showToast('Something went wrong — try again');
+  }
+}
+
+searchInput.addEventListener('input', renderSongs);
+
+// --- Band reset modal ---
+const modalBackdrop = document.getElementById('modalBackdrop');
+document.getElementById('bandLink').addEventListener('click', () => {
+  modalBackdrop.style.display = 'flex';
+});
+document.getElementById('cancelReset').addEventListener('click', () => {
+  modalBackdrop.style.display = 'none';
+});
+document.getElementById('confirmReset').addEventListener('click', async () => {
+  const gigName = document.getElementById('gigNameInput').value.trim();
+  const code = document.getElementById('codeInput').value.trim();
+  if (!configured()) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'newGig', gigName, code })
+    });
+    const data = await res.json();
+    if (data.error) {
+      showToast(data.error);
+      return;
+    }
+    modalBackdrop.style.display = 'none';
+    requestedThisSession = new Set();
+    showToast('New gig started!');
+    fetchTally();
+  } catch (err) {
+    showToast('Could not start new gig — try again');
+  }
+});
+
+// Initial load + poll for live updates
+renderSongs();
+fetchTally();
+setInterval(fetchTally, 8000);
+</script>
+
+</body>
+</html>
