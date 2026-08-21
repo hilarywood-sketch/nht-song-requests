@@ -121,6 +121,16 @@
     flex-direction: column;
     gap: 10px;
   }
+  .band-link-wrap {
+    max-width: 640px;
+    margin: 30px auto 0;
+    padding: 0 16px;
+    text-align: center;
+  }
+  .band-link-wrap a {
+    color: var(--text-dim);
+    font-size: 0.78rem;
+  }
   .song-card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -177,60 +187,6 @@
     padding: 30px 0;
     display: none;
   }
-  footer {
-    max-width: 640px;
-    margin: 30px auto 0;
-    padding: 0 16px;
-    text-align: center;
-  }
-  footer a, .link-btn {
-    color: var(--text-dim);
-    font-size: 0.78rem;
-    text-decoration: underline;
-    background: none;
-    border: none;
-    cursor: pointer;
-  }
-  .modal-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.6);
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 10;
-  }
-  .modal {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-    max-width: 340px;
-    width: 100%;
-  }
-  .modal h3 { margin-top: 0; }
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 16px;
-  }
-  .modal-actions button {
-    flex: 1;
-    padding: 10px;
-    border-radius: 8px;
-    border: none;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-secondary {
-    background: var(--border);
-    color: var(--text);
-  }
-  .btn-primary {
-    background: var(--accent-strong);
-    color: #0b1f18;
-  }
   #toast {
     position: fixed;
     bottom: 20px;
@@ -282,27 +238,8 @@
   <div id="noResults">No songs match your search.</div>
 </div>
 
-<footer>
-  <button class="link-btn" id="bandLink">Band: start a new gig / reset the board</button>
-</footer>
-
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal">
-    <h3>Start a new gig</h3>
-    <p style="color:var(--text-dim); font-size:0.85rem;">This clears the live tally for a fresh event. Past requests stay saved in the spreadsheet.</p>
-    <div class="field">
-      <label for="gigNameInput">Gig name (optional)</label>
-      <input type="text" id="gigNameInput" placeholder="e.g. Summer Fete 2026">
-    </div>
-    <div class="field">
-      <label for="codeInput">Passcode</label>
-      <input type="text" id="codeInput" placeholder="Ask whoever set this up">
-    </div>
-    <div class="modal-actions">
-      <button class="btn-secondary" id="cancelReset">Cancel</button>
-      <button class="btn-primary" id="confirmReset">Start new gig</button>
-    </div>
-  </div>
+<div class="band-link-wrap">
+  <a href="band.html">Band view →</a>
 </div>
 
 <div id="toast"></div>
@@ -311,44 +248,15 @@
 // =====================================================================
 // CONFIG — paste your Google Apps Script Web App URL here (see SETUP-INSTRUCTIONS.md)
 // =====================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycbx2Qf2xz_ma3Ym3fypqg9cMtf1JHrk8sjfU-M6Nc_SXaU-1K15OFGmPMru9GGX9kru7/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzlsutQ9C-_iuLPyYbObTuvK75T0Ay5KrKPcRgnjYqJj5MmKqNnuSZb_L2c9H4yFNFX/exec';
 // =====================================================================
 
 // Songs pulled from the 2026 NHT Songbook (Musician's Copy).
-// NOTE: "Try Everything" has a full chord chart in the songbook but wasn't
-// in its printed contents list — included here as a bonus; remove if it
-// shouldn't be offered.
-const SONGS = [
-  { title: "Sailing", artist: "Rod Stewart" },
-  { title: "Let It Be", artist: "The Beatles" },
-  { title: "Here Comes The Sun", artist: "George Harrison" },
-  { title: "With A Little Help From My Friends", artist: "The Beatles" },
-  { title: "Daydream Believer", artist: "The Monkees" },
-  { title: "Wonderwall", artist: "Oasis" },
-  { title: "I Can See Clearly Now", artist: "Jimmy Cliff" },
-  { title: "Stand By Me", artist: "Ben E. King" },
-  { title: "Feeling Good", artist: "Nina Simone" },
-  { title: "Lean On Me", artist: "Bill Withers" },
-  { title: "I See The Moon, The Moon Sees Me", artist: "Traditional" },
-  { title: "The Lion Sleeps Tonight", artist: "The Tokens" },
-  { title: "When The Saints / Swing Low", artist: "Traditional" },
-  { title: "You Are My Sunshine", artist: "Traditional" },
-  { title: "Lucky Man", artist: "The Verve" },
-  { title: "Bring Me Sunshine", artist: "Morecambe & Wise" },
-  { title: "This Little Light of Mine", artist: "Traditional" },
-  { title: "Down By The Riverside", artist: "Traditional" },
-  { title: "You've Got A Friend", artist: "Carole King" },
-  { title: "Nobody Does It Better", artist: "Carly Simon" },
-  { title: "Roar", artist: "Katy Perry" },
-  { title: "Happy", artist: "Pharrell Williams" },
-  { title: "Yellow", artist: "Coldplay" },
-  { title: "Something Inside So Strong", artist: "Labi Siffre" },
-  { title: "Count on Me", artist: "Bruno Mars" },
-  { title: "Hold Back the River", artist: "James Bay" },
-  { title: "Sweet Caroline", artist: "Neil Diamond" },
-  { title: "Sylvie", artist: "Sweet Honey in the Rock" },
-  { title: "Try Everything", artist: "Shakira" }
-];
+// The song list is no longer hard-coded here — it's fetched from the "Songs" tab
+// of your Google Sheet, so you can add, rename, or hide songs just by editing the
+// spreadsheet. See SETUP-INSTRUCTIONS.md.
+let SONGS = [];
+let songsLoaded = false;
 
 let tallyMap = {};
 let currentGig = '';
@@ -379,6 +287,19 @@ function configured() {
 }
 
 function renderSongs() {
+  if (!songsLoaded) {
+    noResultsEl.style.display = 'none';
+    songListEl.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:30px 0;">Loading songs…</div>';
+    return;
+  }
+  if (SONGS.length === 0) {
+    songListEl.innerHTML = '';
+    noResultsEl.textContent = 'No songs are set up yet.';
+    noResultsEl.style.display = 'block';
+    return;
+  }
+  noResultsEl.textContent = 'No songs match your search.';
+
   const query = searchInput.value.trim().toLowerCase();
   songListEl.innerHTML = '';
   let shown = 0;
@@ -435,6 +356,27 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+async function fetchSongs() {
+  if (!configured()) {
+    songsLoaded = true;
+    renderSongs();
+    return;
+  }
+  try {
+    const res = await fetch(`${API_URL}?action=songs`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    SONGS = data.songs || [];
+    songsLoaded = true;
+    renderSongs();
+    renderTop();
+  } catch (err) {
+    songsLoaded = true;
+    showBanner('Could not load the song list right now — try refreshing the page.');
+    renderSongs();
+  }
+}
+
 async function fetchTally() {
   if (!configured()) {
     gigLabelEl.textContent = 'Not connected yet';
@@ -484,42 +426,12 @@ async function requestSong(title, btn) {
 
 searchInput.addEventListener('input', renderSongs);
 
-// --- Band reset modal ---
-const modalBackdrop = document.getElementById('modalBackdrop');
-document.getElementById('bandLink').addEventListener('click', () => {
-  modalBackdrop.style.display = 'flex';
-});
-document.getElementById('cancelReset').addEventListener('click', () => {
-  modalBackdrop.style.display = 'none';
-});
-document.getElementById('confirmReset').addEventListener('click', async () => {
-  const gigName = document.getElementById('gigNameInput').value.trim();
-  const code = document.getElementById('codeInput').value.trim();
-  if (!configured()) return;
-  try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'newGig', gigName, code })
-    });
-    const data = await res.json();
-    if (data.error) {
-      showToast(data.error);
-      return;
-    }
-    modalBackdrop.style.display = 'none';
-    requestedThisSession = new Set();
-    showToast('New gig started!');
-    fetchTally();
-  } catch (err) {
-    showToast('Could not start new gig — try again');
-  }
-});
-
 // Initial load + poll for live updates
 renderSongs();
+fetchSongs();
 fetchTally();
 setInterval(fetchTally, 8000);
+setInterval(fetchSongs, 30000); // picks up song list edits made mid-event without needing a page refresh
 </script>
 
 </body>
