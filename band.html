@@ -150,6 +150,40 @@
     padding: 6px 14px;
     border-radius: 999px;
   }
+  .rank-card.is-played {
+    opacity: 0.55;
+  }
+  .rank-card.is-played .rank-title {
+    text-decoration: line-through;
+  }
+  .rank-card.is-played .rank-num {
+    background: rgba(154,157,176,0.15);
+    color: var(--text-dim);
+  }
+  .play-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .play-btn.played {
+    border-color: rgba(110,231,183,0.4);
+    color: var(--accent);
+  }
+  .section-heading {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    margin: 26px 0 10px;
+  }
+  .section-heading:first-child { margin-top: 0; }
   footer {
     max-width: 720px;
     margin: 34px auto 0;
@@ -249,7 +283,7 @@
 
 <header>
   <h1>🎸 Live Song Requests</h1>
-  <p>Read-only view for the band — updates automatically.</p>
+  <p>For the band — tap a song once you've played it. Updates automatically.</p>
   <div id="gigLabel">Loading…</div>
   <div style="margin-top:8px;"><a href="index.html">← Back to request page</a></div>
 </header>
@@ -266,10 +300,19 @@
       <div class="num" id="statTotal">0</div>
       <div class="label">Total requests</div>
     </div>
+    <div class="stat">
+      <div class="num" id="statPlayed">0</div>
+      <div class="label">Played</div>
+    </div>
   </div>
 
   <div id="emptyState">No requests yet for this gig — the list will fill up as people tap "Request" on the song page.</div>
+
+  <div class="section-heading" id="toPlayHeading" style="display:none;">Still to play</div>
   <div class="rank-list" id="rankList"></div>
+
+  <div class="section-heading" id="playedHeading" style="display:none;">Already played</div>
+  <div class="rank-list" id="playedList"></div>
 </div>
 
 <footer>
@@ -278,19 +321,15 @@
 
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal">
-    <h3>Start a new gig</h3>
-    <p style="color:var(--text-dim); font-size:0.85rem;">This clears the live tally for a fresh event. Past requests stay saved in the spreadsheet.</p>
+    <h3>Are you sure?</h3>
+    <p style="color:var(--text-dim); font-size:0.85rem;">This clears the live tally and played list for a fresh event. Past requests stay saved in the spreadsheet, so nothing is lost — but this can't be undone from the page itself.</p>
     <div class="field">
       <label for="gigNameInput">Gig name (optional)</label>
       <input type="text" id="gigNameInput" placeholder="e.g. Summer Fete 2026">
     </div>
-    <div class="field">
-      <label for="codeInput">Passcode</label>
-      <input type="text" id="codeInput" placeholder="Ask whoever set this up">
-    </div>
     <div class="modal-actions">
       <button class="btn-secondary" id="cancelReset">Cancel</button>
-      <button class="btn-primary" id="confirmReset">Start new gig</button>
+      <button class="btn-primary" id="confirmReset">Yes, start new gig</button>
     </div>
   </div>
 </div>
@@ -301,16 +340,22 @@
 // =====================================================================
 // CONFIG — use the same Apps Script Web App URL as index.html
 // =====================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycbzlsutQ9C-_iuLPyYbObTuvK75T0Ay5KrKPcRgnjYqJj5MmKqNnuSZb_L2c9H4yFNFX/exec';
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 // =====================================================================
 
 const gigLabelEl = document.getElementById('gigLabel');
 const bannerEl = document.getElementById('banner');
 const rankListEl = document.getElementById('rankList');
+const playedListEl = document.getElementById('playedList');
+const toPlayHeadingEl = document.getElementById('toPlayHeading');
+const playedHeadingEl = document.getElementById('playedHeading');
 const emptyStateEl = document.getElementById('emptyState');
 const statSongsEl = document.getElementById('statSongs');
 const statTotalEl = document.getElementById('statTotal');
+const statPlayedEl = document.getElementById('statPlayed');
 const toastEl = document.getElementById('toast');
+
+let latestTally = [];
 
 function configured() {
   return API_URL && !API_URL.includes('PASTE_YOUR');
@@ -333,30 +378,75 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function songCard(row, rank) {
+  const names = (row.names || []).filter(Boolean);
+  const btn = `<button class="play-btn ${row.played ? 'played' : ''}" data-song="${escapeHtml(row.song)}" data-played="${row.played ? '1' : '0'}">
+         ${row.played ? '✓ Played — undo' : 'Mark played'}
+       </button>`;
+  return `
+    <div class="rank-card ${row.played ? 'is-played' : ''}">
+      <div class="rank-num">${rank}</div>
+      <div class="rank-info">
+        <div class="rank-title">${escapeHtml(row.song)}</div>
+        ${names.length ? `<div class="rank-names">Requested by: ${escapeHtml(names.join(', '))}</div>` : ''}
+      </div>
+      <div class="rank-count">${row.count}</div>
+      ${btn}
+    </div>
+  `;
+}
+
 function renderTally(tally) {
+  latestTally = tally;
   statSongsEl.textContent = tally.length;
   statTotalEl.textContent = tally.reduce((sum, row) => sum + row.count, 0);
+  statPlayedEl.textContent = tally.filter(row => row.played).length;
 
   if (tally.length === 0) {
     emptyStateEl.style.display = 'block';
+    toPlayHeadingEl.style.display = 'none';
+    playedHeadingEl.style.display = 'none';
     rankListEl.innerHTML = '';
+    playedListEl.innerHTML = '';
     return;
   }
   emptyStateEl.style.display = 'none';
 
-  rankListEl.innerHTML = tally.map((row, i) => {
-    const names = (row.names || []).filter(Boolean);
-    return `
-      <div class="rank-card">
-        <div class="rank-num">${i + 1}</div>
-        <div class="rank-info">
-          <div class="rank-title">${escapeHtml(row.song)}</div>
-          ${names.length ? `<div class="rank-names">Requested by: ${escapeHtml(names.join(', '))}</div>` : ''}
-        </div>
-        <div class="rank-count">${row.count}</div>
-      </div>
-    `;
-  }).join('');
+  const toPlay = tally.filter(row => !row.played);
+  const played = tally.filter(row => row.played);
+
+  toPlayHeadingEl.style.display = toPlay.length ? 'block' : 'none';
+  rankListEl.innerHTML = toPlay.map((row, i) => songCard(row, i + 1)).join('');
+
+  playedHeadingEl.style.display = played.length ? 'block' : 'none';
+  playedListEl.innerHTML = played.map((row, i) => songCard(row, i + 1)).join('');
+
+  document.querySelectorAll('.play-btn[data-song]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const song = btn.getAttribute('data-song');
+      const currentlyPlayed = btn.getAttribute('data-played') === '1';
+      setPlayed(song, !currentlyPlayed);
+    });
+  });
+}
+
+async function setPlayed(song, played) {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'setPlayed', song, played })
+    });
+    const data = await res.json();
+    if (data.error) {
+      showToast(data.error);
+      return;
+    }
+    renderTally(data.tally.tally || []);
+    showToast(played ? `Marked "${song}" as played` : `Unmarked "${song}"`);
+  } catch (err) {
+    showToast('Could not update — try again');
+  }
 }
 
 async function fetchTally() {
@@ -378,7 +468,7 @@ async function fetchTally() {
   }
 }
 
-// --- Reset modal ---
+// --- Reset confirmation modal ---
 const modalBackdrop = document.getElementById('modalBackdrop');
 document.getElementById('bandLink').addEventListener('click', () => {
   modalBackdrop.style.display = 'flex';
@@ -388,13 +478,12 @@ document.getElementById('cancelReset').addEventListener('click', () => {
 });
 document.getElementById('confirmReset').addEventListener('click', async () => {
   const gigName = document.getElementById('gigNameInput').value.trim();
-  const code = document.getElementById('codeInput').value.trim();
   if (!configured()) return;
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
-      body: JSON.stringify({ action: 'newGig', gigName, code })
+      body: JSON.stringify({ action: 'newGig', gigName })
     });
     const data = await res.json();
     if (data.error) {
@@ -403,7 +492,6 @@ document.getElementById('confirmReset').addEventListener('click', async () => {
     }
     modalBackdrop.style.display = 'none';
     document.getElementById('gigNameInput').value = '';
-    document.getElementById('codeInput').value = '';
     showToast('New gig started!');
     fetchTally();
   } catch (err) {

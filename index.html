@@ -163,6 +163,17 @@
     color: var(--accent);
     margin-top: 3px;
   }
+  .song-played {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .song-card.is-played {
+    opacity: 0.6;
+  }
+  .song-card.is-played .song-title {
+    text-decoration: line-through;
+  }
   .req-btn {
     flex-shrink: 0;
     background: var(--accent-strong);
@@ -248,7 +259,7 @@
 // =====================================================================
 // CONFIG — paste your Google Apps Script Web App URL here (see SETUP-INSTRUCTIONS.md)
 // =====================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycbzlsutQ9C-_iuLPyYbObTuvK75T0Ay5KrKPcRgnjYqJj5MmKqNnuSZb_L2c9H4yFNFX/exec';
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 // =====================================================================
 
 // Songs pulled from the 2026 NHT Songbook (Musician's Copy).
@@ -259,6 +270,7 @@ let SONGS = [];
 let songsLoaded = false;
 
 let tallyMap = {};
+let playedSet = new Set();
 let currentGig = '';
 let requestedThisSession = new Set();
 
@@ -310,15 +322,16 @@ function renderSongs() {
     shown++;
 
     const count = tallyMap[song.title] || 0;
+    const isPlayed = playedSet.has(song.title);
     const card = document.createElement('div');
-    card.className = 'song-card';
+    card.className = 'song-card' + (isPlayed ? ' is-played' : '');
 
     const info = document.createElement('div');
     info.className = 'song-info';
     info.innerHTML = `
       <div class="song-title">${escapeHtml(song.title)}</div>
       <div class="song-artist">${escapeHtml(song.artist)}</div>
-      ${count > 0 ? `<div class="song-count">${count} request${count === 1 ? '' : 's'}</div>` : ''}
+      ${isPlayed ? `<div class="song-played">✓ Already played</div>` : (count > 0 ? `<div class="song-count">${count} request${count === 1 ? '' : 's'}</div>` : '')}
     `;
 
     const btn = document.createElement('button');
@@ -389,7 +402,11 @@ async function fetchTally() {
     if (data.error) throw new Error(data.error);
     currentGig = data.gig || '';
     tallyMap = {};
-    (data.tally || []).forEach(row => { tallyMap[row.song] = row.count; });
+    playedSet = new Set();
+    (data.tally || []).forEach(row => {
+      tallyMap[row.song] = row.count;
+      if (row.played) playedSet.add(row.song);
+    });
     gigLabelEl.textContent = currentGig ? `Current gig: ${currentGig}` : 'Live';
     renderSongs();
     renderTop();
@@ -413,7 +430,11 @@ async function requestSong(title, btn) {
     if (data.error) throw new Error(data.error);
     requestedThisSession.add(title);
     tallyMap = {};
-    (data.tally.tally || data.tally || []).forEach(row => { tallyMap[row.song] = row.count; });
+    playedSet = new Set();
+    (data.tally.tally || data.tally || []).forEach(row => {
+      tallyMap[row.song] = row.count;
+      if (row.played) playedSet.add(row.song);
+    });
     showToast(`Requested "${title}"`);
     renderSongs();
     renderTop();
